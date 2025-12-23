@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Base64 Decoder מתקדם</title>
+    <style>
+      body {
+        font-family: system-ui;
+        background: #0f1724;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .box {
+        width: 360px;
+        text-align: center;
+      }
+      textarea,
+      input {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 6px;
+      }
+      button {
+        padding: 6px 16px;
+        cursor: pointer;
+      }
+      pre {
+        background: #020617;
+        padding: 10px;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <!-- קלט Base64 -->
+      <textarea id="input" placeholder="הדבק כאן מחרוזת Base64"></textarea>
+
+      <!-- בחירת מספר שכבות (ריק = אוטומטי) -->
+      <input
+        id="layers"
+        type="number"
+        min="1"
+        placeholder="מספר שכבות (ריק = אוטומטי)"
+      />
+
+      <button onclick="decode()">פענח</button>
+
+      <pre id="output"></pre>
+    </div>
+
+    <!-- <script>
+      // פונקציה לפענוח Base64 עם תמיכה מלאה ב־UTF-8
+      function decodeBase64UTF8(str) {
+        // atob מחזיר bytes → ממירים ל־UTF-8 תקין
+        return decodeURIComponent(
+          Array.from(atob(str))
+            .map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))
+            .join("")
+        );
+      }
+
+      // בדיקה אם מחרוזת נראית כמו Base64
+      function isBase64(str) {
+        return /^[A-Za-z0-9+/]+={0,2}$/.test(str);
+      }
+
+      function decode() {
+        let data = document.getElementById("input").value.trim();
+        let layers = document.getElementById("layers").value;
+        let count = 0;
+
+        try {
+          // אם המשתמש בחר מספר שכבות – נשתמש בו
+          if (layers) {
+            for (let i = 0; i < layers; i++) {
+              data = decodeBase64UTF8(data);
+              count++;
+            }
+          } else {
+            // אחרת – פענוח אוטומטי עד שכבר לא Base64
+            while (isBase64(data)) {
+              data = decodeBase64UTF8(data);
+              count++;
+            }
+          }
+
+          // הצגת התוצאה ומספר השכבות שפורקו
+          document.getElementById(
+            "output"
+          ).innerText = `שכבות שפוענחו: ${count}\n\nתוצאה:\n${data}`;
+        } catch (e) {
+          document.getElementById("output").innerText =
+            "שגיאה: הקלט אינו Base64 תקין או נפסק באמצע";
+        }
+      }
+    </script> -->
+    <!-- <script>
+  // פענוח Base64 עם תמיכה מלאה ב־UTF-8
+  function decodeBase64UTF8(str) {
+    const bytes = atob(str);
+    const arr = Uint8Array.from(bytes, c => c.charCodeAt(0));
+    return new TextDecoder("utf-8").decode(arr);
+  }
+
+  function decode() {
+    let data = document.getElementById("input").value.trim();
+    let layersInput = document.getElementById("layers").value;
+    let count = 0;
+
+    try {
+      // מצב ידני – מספר שכבות שהמשתמש בחר
+      if (layersInput) {
+        for (let i = 0; i < layersInput; i++) {
+          data = decodeBase64UTF8(data);
+          count++;
+        }
+      } 
+      // מצב אוטומטי – נמשיך עד שנכשל
+      else {
+        while (true) {
+          try {
+            const decoded = decodeBase64UTF8(data);
+
+            // אם הפענוח לא שינה כלום – עצור
+            if (decoded === data) break;
+
+            data = decoded;
+            count++;
+          } catch {
+            break;
+          }
+        }
+      }
+
+      document.getElementById("output").innerText =
+        `שכבות שפוענחו: ${count}\n\nתוצאה:\n${data}`;
+
+    } catch (e) {
+      document.getElementById("output").innerText =
+        "שגיאה בפענוח";
+    }
+  }
+</script> -->
+    <script>
+  // פענוח Base64 עם תמיכה ב־UTF-8
+  function decodeBase64UTF8(str) {
+    const bytes = atob(str);
+    const arr = Uint8Array.from(bytes, c => c.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: false }).decode(arr);
+  }
+
+  // בדיקה אם הטקסט נראה קריא (אין הרבה תווים שבורים)
+  function isReadableText(str) {
+    // תו � מצביע כמעט תמיד על UTF-8 שבור
+    if (str.includes("�")) return false;
+
+    // בדיקה בסיסית: רוב התווים הם printable
+    let printable = 0;
+    for (const c of str) {
+      if (c >= " " || c === "\n" || c === "\t") printable++;
+    }
+
+    return printable / str.length > 0.85;
+  }
+
+  function decode() {
+    let data = document.getElementById("input").value.trim();
+    let layersInput = document.getElementById("layers").value;
+    let count = 0;
+
+    try {
+      // מצב ידני
+      if (layersInput) {
+        for (let i = 0; i < layersInput; i++) {
+          data = decodeBase64UTF8(data);
+          count++;
+        }
+      }
+      // מצב אוטומטי חכם
+      else {
+        while (true) {
+          let decoded;
+
+          try {
+            decoded = decodeBase64UTF8(data);
+          } catch {
+            break;
+          }
+
+          // אם התוצאה לא קריאה – עוצרים
+          if (!isReadableText(decoded)) break;
+
+          data = decoded;
+          count++;
+        }
+      }
+
+      document.getElementById("output").innerText =
+        `שכבות שפוענחו: ${count}\n\nתוצאה:\n${data}`;
+
+    } catch {
+      document.getElementById("output").innerText = "שגיאה בפענוח";
+    }
+  }
+</script>
+
+  </body>
+</html>
